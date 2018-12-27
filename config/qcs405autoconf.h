@@ -1,4 +1,4 @@
-/* Copyright (c) 2018, The Linux Foundation. All rights reserved.
+/* Copyright (c) 2018-2019, The Linux Foundation. All rights reserved.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -21,7 +21,11 @@
 #define CONFIG_MSM_QDSP6V2_CODECS 1
 #define CONFIG_MSM_ULTRASOUND 1
 #define CONFIG_MSM_QDSP6_APRV2_RPMSG 1
+#define CONFIG_MSM_QDSP6_GPR_RPMSG 1
 #define CONFIG_SND_SOC_MSM_QDSP6V2_INTF 1
+#define CONFIG_AUDIO_PKT 1
+#define CONFIG_GECKO_CORE 1
+#define CONFIG_AUDIO_PRM 1
 #define CONFIG_MSM_ADSP_LOADER 1
 #define CONFIG_REGMAP_SWR 1
 #define CONFIG_MSM_QDSP6_SSR 1

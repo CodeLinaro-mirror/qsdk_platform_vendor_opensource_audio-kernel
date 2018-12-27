@@ -26,7 +26,9 @@
 #include <linux/of_device.h>
 #include <linux/export.h>
 #include <linux/ion_kernel.h>
+#ifndef CONFIG_GECKO_CORE
 #include <ipc/apr.h>
+#endif
 #include <asm/dma-iommu.h>
 #include <dsp/msm_audio_ion.h>
 
@@ -742,9 +744,11 @@ static int msm_audio_ion_probe(struct platform_device *pdev)
 	const char *msm_audio_ion_iova_start_addr = "qcom,iova-start-addr";
 	const char *msm_audio_ion_smmu_sid_mask = "qcom,smmu-sid-mask";
 	bool smmu_enabled;
-	enum apr_subsys_state q6_state;
 	struct device *dev = &pdev->dev;
 	struct of_phandle_args iommuspec;
+#ifndef CONFIG_GECKO_CORE
+	enum apr_subsys_state q6_state;
+#endif
 
 
 	if (dev->of_node == NULL) {
@@ -763,14 +767,15 @@ static int msm_audio_ion_probe(struct platform_device *pdev)
 		dev_dbg(dev, "%s: SMMU is Disabled\n", __func__);
 		goto exit;
 	}
-
+#ifndef CONFIG_GECKO_CORE
 	q6_state = apr_get_q6_state();
 	if (q6_state == APR_SUBSYS_DOWN) {
-		dev_dbg(dev,
+		dev_info(dev,
 			"defering %s, adsp_state %d\n",
 			__func__, q6_state);
 		return -EPROBE_DEFER;
 	}
+#endif
 	dev_dbg(dev, "%s: adsp is ready\n", __func__);
 
 	rc = of_property_read_u32(dev->of_node,
