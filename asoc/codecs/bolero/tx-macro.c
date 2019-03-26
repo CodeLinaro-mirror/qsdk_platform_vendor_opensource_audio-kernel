@@ -9,7 +9,7 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  */
-
+#include <linux/delay.h>
 #include <linux/module.h>
 #include <linux/init.h>
 #include <linux/clk.h>
@@ -1750,9 +1750,8 @@ static int tx_macro_probe(struct platform_device *pdev)
 	tx_priv->tx_swr_gpio_p = of_parse_phandle(pdev->dev.of_node,
 					"qcom,tx-swr-gpios", 0);
 	if (!tx_priv->tx_swr_gpio_p) {
-		dev_err(&pdev->dev, "%s: swr_gpios handle not provided!\n",
+		dev_info(&pdev->dev, "%s: swr_gpios handle not provided!\n",
 			__func__);
-		return -EINVAL;
 	}
 	tx_io_base = devm_ioremap(&pdev->dev,
 				   tx_base_addr, TX_MACRO_MAX_OFFSET);

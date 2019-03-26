@@ -18,6 +18,7 @@
 #include <linux/interrupt.h>
 #include <linux/platform_device.h>
 #include <linux/delay.h>
+#include <linux/cpuidle.h>
 #include <linux/kthread.h>
 #include <linux/bitops.h>
 #include <linux/clk.h>

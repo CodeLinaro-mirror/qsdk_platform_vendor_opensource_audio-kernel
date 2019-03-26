@@ -1,4 +1,4 @@
-/* Copyright (c) 2016-2017, The Linux Foundation. All rights reserved.
+/* Copyright (c) 2016-2019, The Linux Foundation. All rights reserved.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -13,10 +13,8 @@
 #include <linux/module.h>
 #include <linux/slab.h>
 #include <soc/qcom/subsystem_notif.h>
-#include <soc/qcom/service-notifier.h>
 #include <dsp/audio_notifier.h>
 #include "audio_ssr.h"
-#include "audio_pdr.h"
 
 /* Audio states internal to notifier. Client */
 /* used states defined in audio_notifier.h */
@@ -58,8 +56,6 @@ static int audio_notifer_ssr_adsp_cb(struct notifier_block *this,
 				     unsigned long opcode, void *data);
 static int audio_notifer_ssr_modem_cb(struct notifier_block *this,
 				     unsigned long opcode, void *data);
-static int audio_notifer_pdr_adsp_cb(struct notifier_block *this,
-				     unsigned long opcode, void *data);
 
 static struct notifier_block notifier_ssr_adsp_nb = {
 	.notifier_call  = audio_notifer_ssr_adsp_cb,
@@ -68,11 +64,6 @@ static struct notifier_block notifier_ssr_adsp_nb = {
 
 static struct notifier_block notifier_ssr_modem_nb = {
 	.notifier_call  = audio_notifer_ssr_modem_cb,
-	.priority = 0,
-};
-
-static struct notifier_block notifier_pdr_adsp_nb = {
-	.notifier_call  = audio_notifer_pdr_adsp_cb,
 	.priority = 0,
 };
 
@@ -90,18 +81,6 @@ static struct service_info service_data[AUDIO_NOTIFIER_MAX_SERVICES]
 		.domain_id = AUDIO_SSR_DOMAIN_MODEM,
 		.state = AUDIO_NOTIFIER_SERVICE_DOWN,
 		.nb = &notifier_ssr_modem_nb
-	} },
-
-	{{
-		.name = "PDR_ADSP",
-		.domain_id = AUDIO_PDR_DOMAIN_ADSP,
-		.state = UNINIT_SERVICE,
-		.nb = &notifier_pdr_adsp_nb
-	},
-	{	/* PDR MODEM service not enabled */
-		.name = "INVALID",
-		.state = NO_SERVICE,
-		.nb = NULL
 	} }
 };
 
@@ -116,7 +95,7 @@ static int audio_notifer_get_default_service(int domain)
 	/* initial service to connect per domain */
 	switch (domain) {
 	case AUDIO_NOTIFIER_ADSP_DOMAIN:
-		service = AUDIO_NOTIFIER_PDR_SERVICE;
+		service = AUDIO_NOTIFIER_SSR_SERVICE;
 		break;
 	case AUDIO_NOTIFIER_MODEM_DOMAIN:
 		service = AUDIO_NOTIFIER_SSR_SERVICE;
@@ -124,35 +103,6 @@ static int audio_notifer_get_default_service(int domain)
 	}
 
 	return service;
-}
-
-static void audio_notifer_disable_service(int service)
-{
-	int i;
-
-	for (i = 0; i < AUDIO_NOTIFIER_MAX_DOMAINS; i++)
-		service_data[service][i].state = NO_SERVICE;
-}
-
-static bool audio_notifer_is_service_enabled(int service)
-{
-	int i;
-
-	for (i = 0; i < AUDIO_NOTIFIER_MAX_DOMAINS; i++)
-		if (service_data[service][i].state != NO_SERVICE)
-			return true;
-	return false;
-}
-
-static void audio_notifer_init_service(int service)
-{
-	int i;
-
-	for (i = 0; i < AUDIO_NOTIFIER_MAX_DOMAINS; i++) {
-		if (service_data[service][i].state == UNINIT_SERVICE)
-			service_data[service][i].state =
-				AUDIO_NOTIFIER_SERVICE_DOWN;
-	}
 }
 
 static int audio_notifer_reg_service(int service, int domain)
@@ -166,16 +116,6 @@ static int audio_notifer_reg_service(int service, int domain)
 		handle = audio_ssr_register(
 			service_data[service][domain].domain_id,
 			service_data[service][domain].nb);
-		break;
-	case AUDIO_NOTIFIER_PDR_SERVICE:
-		handle = audio_pdr_service_register(
-			service_data[service][domain].domain_id,
-			service_data[service][domain].nb, &curr_state);
-
-		if (curr_state == SERVREG_NOTIF_SERVICE_STATE_UP_V01)
-			curr_state = AUDIO_NOTIFIER_SERVICE_UP;
-		else
-			curr_state = AUDIO_NOTIFIER_SERVICE_DOWN;
 		break;
 	default:
 		pr_err("%s: Invalid service %d\n",
@@ -212,11 +152,6 @@ static int audio_notifer_dereg_service(int service, int domain)
 			service_data[service][domain].handle,
 			service_data[service][domain].nb);
 		break;
-	case AUDIO_NOTIFIER_PDR_SERVICE:
-		ret = audio_pdr_service_deregister(
-			service_data[service][domain].handle,
-			service_data[service][domain].nb);
-		break;
 	default:
 		pr_err("%s: Invalid service %d\n",
 			__func__, service);
@@ -244,11 +179,9 @@ static int audio_notifer_reg_client_service(struct client_data *client_data,
 {
 	int ret = 0;
 	int domain = client_data->domain;
-	struct audio_notifier_cb_data data;
 
 	switch (service) {
 	case AUDIO_NOTIFIER_SSR_SERVICE:
-	case AUDIO_NOTIFIER_PDR_SERVICE:
 		if (service_data[service][domain].num_of_clients == 0)
 			ret = audio_notifer_reg_service(service, domain);
 		break;
@@ -277,16 +210,6 @@ static int audio_notifer_reg_client_service(struct client_data *client_data,
 		service_data[service][domain].name,
 		service_data[service][domain].state);
 
-	/*
-	 * PDR registration returns current state
-	 * Force callback of client with current state for PDR
-	 */
-	if (client_data->service == AUDIO_NOTIFIER_PDR_SERVICE) {
-		data.service = service;
-		data.domain = domain;
-		(void)client_data->nb->notifier_call(client_data->nb,
-			service_data[service][domain].state, &data);
-	}
 done:
 	return ret;
 }
@@ -346,7 +269,6 @@ static int audio_notifer_dereg_client(struct client_data *client_data)
 
 	switch (client_data->service) {
 	case AUDIO_NOTIFIER_SSR_SERVICE:
-	case AUDIO_NOTIFIER_PDR_SERVICE:
 		if (service_data[service][domain].num_of_clients == 1)
 			ret = audio_notifer_dereg_service(service, domain);
 		break;
@@ -386,44 +308,6 @@ done:
 	return ret;
 }
 
-static void audio_notifer_reg_all_clients(void)
-{
-	struct list_head *ptr, *next;
-	struct client_data *client_data;
-	int ret;
-
-	list_for_each_safe(ptr, next, &client_list) {
-		client_data = list_entry(ptr, struct client_data, list);
-
-		ret = audio_notifer_reg_client(client_data);
-		if (ret < 0)
-			pr_err("%s: audio_notifer_reg_client failed for client %s, ret %d\n",
-				__func__, client_data->client_name,
-				ret);
-	}
-}
-
-static int audio_notifer_pdr_callback(struct notifier_block *this,
-				      unsigned long opcode, void *data)
-{
-	pr_debug("%s: Audio PDR framework state 0x%lx\n",
-		__func__, opcode);
-	mutex_lock(&notifier_mutex);
-	if (opcode == AUDIO_PDR_FRAMEWORK_DOWN)
-		audio_notifer_disable_service(AUDIO_NOTIFIER_PDR_SERVICE);
-	else
-		audio_notifer_init_service(AUDIO_NOTIFIER_PDR_SERVICE);
-
-	audio_notifer_reg_all_clients();
-	mutex_unlock(&notifier_mutex);
-	return 0;
-}
-
-static struct notifier_block pdr_nb = {
-	.notifier_call  = audio_notifer_pdr_callback,
-	.priority = 0,
-};
-
 static int audio_notifer_convert_opcode(unsigned long opcode,
 					unsigned long *notifier_opcode)
 {
@@ -431,11 +315,9 @@ static int audio_notifer_convert_opcode(unsigned long opcode,
 
 	switch (opcode) {
 	case SUBSYS_BEFORE_SHUTDOWN:
-	case SERVREG_NOTIF_SERVICE_STATE_DOWN_V01:
 		*notifier_opcode = AUDIO_NOTIFIER_SERVICE_DOWN;
 		break;
 	case SUBSYS_AFTER_POWERUP:
-	case SERVREG_NOTIF_SERVICE_STATE_UP_V01:
 		*notifier_opcode = AUDIO_NOTIFIER_SERVICE_UP;
 		break;
 	default:
@@ -475,14 +357,6 @@ static int audio_notifer_service_cb(unsigned long opcode,
 	mutex_unlock(&notifier_mutex);
 done:
 	return NOTIFY_OK;
-}
-
-static int audio_notifer_pdr_adsp_cb(struct notifier_block *this,
-				     unsigned long opcode, void *data)
-{
-	return audio_notifer_service_cb(opcode,
-					AUDIO_NOTIFIER_PDR_SERVICE,
-					AUDIO_NOTIFIER_ADSP_DOMAIN);
 }
 
 static int audio_notifer_ssr_adsp_cb(struct notifier_block *this,
@@ -599,35 +473,9 @@ static int __init audio_notifier_subsys_init(void)
 	return 0;
 }
 
-static int __init audio_notifier_late_init(void)
-{
-	/*
-	 * If pdr registration failed, register clients on next service
-	 * Do in late init to ensure that SSR subsystem is initialized
-	 */
-	mutex_lock(&notifier_mutex);
-	if (!audio_notifer_is_service_enabled(AUDIO_NOTIFIER_PDR_SERVICE))
-		audio_notifer_reg_all_clients();
-
-	mutex_unlock(&notifier_mutex);
-	return 0;
-}
-
 static int __init audio_notifier_init(void)
 {
-	int ret;
-
 	audio_notifier_subsys_init();
-
-	ret = audio_pdr_register(&pdr_nb);
-	if (ret < 0) {
-		pr_err("%s: PDR register failed, ret = %d, disable service\n",
-			__func__, ret);
-		audio_notifer_disable_service(AUDIO_NOTIFIER_PDR_SERVICE);
-	}
-
-	/* Do not return error since PDR enablement is not critical */
-	audio_notifier_late_init();
 
 	return 0;
 }
@@ -635,7 +483,7 @@ module_init(audio_notifier_init);
 
 static void __exit audio_notifier_exit(void)
 {
-	audio_pdr_deregister(&pdr_nb);
+	return;
 }
 module_exit(audio_notifier_exit);
 

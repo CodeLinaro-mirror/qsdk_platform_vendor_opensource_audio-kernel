@@ -1,4 +1,4 @@
-/* Copyright (c) 2018, The Linux Foundation. All rights reserved.
+/* Copyright (c) 2018-2019, The Linux Foundation. All rights reserved.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -10,6 +10,7 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/delay.h>
 #include <linux/module.h>
 #include <linux/init.h>
 #include <linux/clk.h>
@@ -1563,8 +1564,8 @@ static int va_macro_probe(struct platform_device *pdev)
 	ret = of_property_read_u32(pdev->dev.of_node, dmic_sample_rate,
 				   &sample_rate);
 	if (ret) {
-		dev_err(&pdev->dev, "%s: could not find %d entry in dt\n",
-			__func__, sample_rate);
+		dev_err(&pdev->dev, "%s: could not find %s entry in dt\n",
+			__func__, dmic_sample_rate);
 		va_priv->dmic_clk_div = VA_MACRO_CLK_DIV_2;
 	} else {
 		if (va_macro_validate_dmic_sample_rate(

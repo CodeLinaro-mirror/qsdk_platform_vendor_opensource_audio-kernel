@@ -1186,7 +1186,7 @@ static int msm_dai_q6_island_mode_put(struct snd_kcontrol *kcontrol,
 static int msm_dai_q6_island_mode_get(struct snd_kcontrol *kcontrol,
 				      struct snd_ctl_elem_value *ucontrol)
 {
-	int value;
+	int value = 0;
 	u16 port_id = (u16)kcontrol->private_value;
 
 	afe_get_island_mode_cfg(port_id, &value);
