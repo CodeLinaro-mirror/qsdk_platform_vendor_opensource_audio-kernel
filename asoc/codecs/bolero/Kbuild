@@ -31,6 +31,12 @@ ifeq ($(KERNEL_BUILD), 0)
 		export
 		INCS    +=  -include $(AUDIO_ROOT)/config/qcs405autoconf.h
 	endif
+	ifeq ($(CONFIG_ARCH_IPQ60XX), y)
+		include $(AUDIO_ROOT)/config/ipq6018auto.conf
+		export
+		INCS    +=  -include $(AUDIO_ROOT)/config/ipq6018autoconf.h
+	endif
+
 endif
 
 # As per target team, build is done as follows:

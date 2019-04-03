@@ -54,6 +54,11 @@ ifeq ($(KERNEL_BUILD), 0)
 		export
 		INCS    +=  -include $(AUDIO_ROOT)/config/qcs405autoconf.h
 	endif
+	ifeq ($(CONFIG_ARCH_IPQ60XX), y)
+		include $(AUDIO_ROOT)/config/ipq6018auto.conf
+		export
+		INCS    +=  -include $(AUDIO_ROOT)/config/ipq6018autoconf.h
+	endif
 	ifeq ($(CONFIG_ARCH_SDXPRAIRIE), y)
 		include $(AUDIO_ROOT)/config/sdxprairieauto.conf
 		export
@@ -86,6 +91,13 @@ COMMON_DIR :=	include
 COMMON_INC :=	-I$(AUDIO_ROOT)/$(COMMON_DIR)
 
 ############ ASoC Codecs ############
+ifdef CONFIG_CODEC_CORE
+	CDC_CORE_OBJS += msm-cdc-pinctrl.o
+	CDC_CORE_OBJS += msm-cdc-supply.o
+	CDC_CORE_OBJS += audio-ext-clk-up.o
+	CDC_CORE_OBJS += cdc-core-soc-init.o
+endif
+
 ifdef CONFIG_WCD9XXX_CODEC_CORE
 	CORE_OBJS += wcd9xxx-rst.o
 	CORE_OBJS += wcd9xxx-core-init.o
@@ -95,8 +107,6 @@ ifdef CONFIG_WCD9XXX_CODEC_CORE
 	CORE_OBJS += wcd9xxx-utils.o
 	CORE_OBJS += wcd9335-regmap.o
 	CORE_OBJS += wcd9335-tables.o
-	CORE_OBJS += msm-cdc-pinctrl.o
-	CORE_OBJS += msm-cdc-supply.o
 	CORE_OBJS += wcd934x/wcd934x-regmap.o
 	CORE_OBJS += wcd934x/wcd934x-tables.o
 	CORE_OBJS += wcd9360/wcd9360-regmap.o
@@ -110,7 +120,6 @@ ifdef CONFIG_SND_SOC_WCD9XXX_V2
 	WCD9XXX_OBJS += wcd9xxx-soc-init.o
 	WCD9XXX_OBJS += wcd-dsp-utils.o
 	WCD9XXX_OBJS += wcd-dsp-mgr.o
-	WCD9XXX_OBJS += audio-ext-clk-up.o
 endif
 
 ifdef CONFIG_SND_SOC_WCD9335
@@ -209,6 +218,9 @@ GCOV_PROFILE := y
 endif
 
 # Module information used by KBuild framework
+obj-$(CONFIG_CODEC_CORE) += cdc_core_dlkm.o
+cdc_core_dlkm-y := $(CDC_CORE_OBJS)
+
 obj-$(CONFIG_WCD9XXX_CODEC_CORE) += wcd_core_dlkm.o
 wcd_core_dlkm-y := $(CORE_OBJS)
 
