@@ -3,9 +3,10 @@ UAPI_OUT=$(PWD)
 HEADER_INSTALL_DIR=$(KERNEL_SRC)/scripts
 KERNEL_BINARY_DIR=$(KERNEL_SRC)/../kernel-build-artifacts
 
-KBUILD_OPTIONS := AUDIO_ROOT=$(PWD)
+KBUILD_OPTIONS := AUDIO_ROOT=$(CURDIR)
 KBUILD_OPTIONS += MODNAME=audio
-KBUILD_OPTIONS += UAPI_OUT=$(PWD)
+KBUILD_OPTIONS += UAPI_OUT=$(CURDIR)
+
 
 AUDIO_KERNEL_HEADERS_PATH1 =  $(shell ls ./include/uapi/linux/*.h)
 AUDIO_KERNEL_HEADERS_PATH2 =  $(shell ls ./include/uapi/linux/mfd/wcd9xxx/*.h)
@@ -23,7 +24,10 @@ endif
 ifeq ($(TARGET_SUPPORT),qcs40x)
 KBUILD_OPTIONS += CONFIG_ARCH_QCS405=y
 endif
-ifeq ($(TARGET_SUPPORT), sdmsteppe))
+ifeq ($(TARGET_SUPPORT), $(filter $(TARGET_SUPPORT), ipq60xx ipq60xx_64))
+KBUILD_OPTIONS += CONFIG_ARCH_IPQ60XX=y
+endif
+ifeq ($(TARGET_SUPPORT), sdmsteppe)
 KBUILD_OPTIONS += CONFIG_ARCH_SM6150=y
 endif
 ifeq ($(TARGET_SUPPORT),sdxprairie)
@@ -45,12 +49,14 @@ endif
 ifeq ($(TARGET_SUPPORT), $(filter $(TARGET_SUPPORT), sdm670 qcs605))
 obj-m += asoc/codecs/msm_sdw/
 endif
-ifeq ($(TARGET_SUPPORT), $(filter $(TARGET_SUPPORT), qcs40x))
+ifeq ($(TARGET_SUPPORT), $(filter $(TARGET_SUPPORT), qcs40x ipq60xx ipq60xx_64))
 obj-m += asoc/codecs/bolero/
+endif
+ifeq ($(TARGET_SUPPORT), $(filter $(TARGET_SUPPORT), qcs40x))
 obj-m += asoc/codecs/csra66x0/
 obj-m += asoc/codecs/ep92/
 endif
-ifeq ($(TARGET_SUPPORT), sdmsteppe))
+ifeq ($(TARGET_SUPPORT), sdmsteppe)
 obj-m += asoc/codecs/bolero/
 obj-m += asoc/codecs/wcd937x/
 endif
@@ -69,7 +75,7 @@ all:
 	$(shell cd $(KERNEL_BINARY_DIR) && $(KERNEL_SRC)/scripts/headers_install.sh $(UAPI_OUT)/linux/ $(AUDIO_ROOT)/include/uapi/linux/ $(notdir $(AUDIO_KERNEL_HEADERS_PATH1)))
 	$(shell cd $(KERNEL_BINARY_DIR) && $(KERNEL_SRC)/scripts/headers_install.sh $(UAPI_OUT)/linux/mfd/wcd9xxx/ $(AUDIO_ROOT)/include/uapi/linux/mfd/wcd9xxx/ $(notdir $(AUDIO_KERNEL_HEADERS_PATH2)))
 	$(shell cd $(KERNEL_BINARY_DIR) && $(KERNEL_SRC)/scripts/headers_install.sh $(UAPI_OUT)/sound/ $(AUDIO_ROOT)/include/uapi/sound/ $(notdir $(AUDIO_KERNEL_HEADERS_PATH3)))
-	$(MAKE) -C $(KERNEL_SRC) M=$(shell pwd) modules $(KBUILD_OPTIONS)
+	$(MAKE) -C $(KERNEL_SRC) M=$(shell pwd) modules $(KBUILD_OPTIONS) $(KBUILD_ARCH)
 
 modules_install:
 	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(shell pwd) modules_install
