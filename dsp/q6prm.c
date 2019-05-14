@@ -40,14 +40,13 @@ static int q6prm_callback(struct gpr_device *adev, void *data)
 {
 	struct gpr_hdr *hdr = (struct gpr_hdr *)data;
 	uint32_t *payload =  GPR_PKT_GET_PAYLOAD(uint32_t, data);
-	bool resp_recieved = false;
 
-	//dev_err(&adev->dev ,"%s: Payload %x",__func__, hdr->opcode);
-	//dev_err(&adev->dev, "%s: payload[0] %x payload[1] %x\n", __func__,payload[0], payload[1]);
+	dev_dbg(&adev->dev, "%s: Payload %x", __func__, hdr->opcode);
 	switch (hdr->opcode) {
 	case GPR_IBASIC_RSP_RESULT:
 		pr_err("%s: Failed response received",__func__);
-		resp_recieved = true;
+		atomic_set(&g_prm.status, payload[1]);
+		g_prm.resp_received = true;
 		break;
 	case PRM_CMD_RSP_REQUEST_HW_RSC:
 	case PRM_CMD_RSP_RELEASE_HW_RSC:
@@ -57,7 +56,7 @@ static int q6prm_callback(struct gpr_device *adev, void *data)
 			pr_err("%s: cmd = 0x%x returned error = 0x%x\n",
 				__func__, payload[0], payload[1]);
 		}
-		resp_recieved = true;
+		g_prm.resp_received = true;
 		/* payload[0] contains the param_ID for response */
 		switch (payload[0]) {
 		case PARAM_ID_RSC_AUDIO_HW_CLK:
@@ -74,7 +73,7 @@ static int q6prm_callback(struct gpr_device *adev, void *data)
 	default:
 		break;
 	};
-	if (resp_recieved)
+	if (g_prm.resp_received)
 		wake_up(&g_prm.wait);
 	return 0;
 }
@@ -108,16 +107,20 @@ static int prm_gpr_send_pkt(struct gpr_pkt *pkt, wait_queue_head_t *wait)
 	}
 
 	if (wait) {
+		g_prm.resp_received = false;
 		ret = wait_event_timeout(g_prm.wait,
-				(atomic_read(&g_prm.state) == 0),
+				(g_prm.resp_received),
 				msecs_to_jiffies(2 * TIMEOUT_MS));
 		if (!ret) {
 			pr_err("%s: pkt send timeout\n", __func__);
 			ret = -ETIMEDOUT;
 		} else if (atomic_read(&g_prm.status) > 0) {
-			pr_err("%s: DSP returned error\n", __func__);
+			pr_err("%s: DSP returned error %d\n", __func__,
+				atomic_read(&g_prm.status));
 			ret = -EINVAL;
 		} else {
+			pr_err("%s: DSP returned %d\n", __func__,
+				atomic_read(&g_prm.state));
 			ret = 0;
 		}
 	}
