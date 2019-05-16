@@ -105,7 +105,7 @@ APRV_GLINK += apr_v3.o
 APRV_GLINK += apr_tal_rpmsg.o
 endif
 
-ifdef CONFIG_MSM_QDSP6_GPR_RPMSG
+ifdef CONFIG_MSM_QDSP6_GPR
 GPRV_GLINK += gpr-lite.o
 endif
 
@@ -176,7 +176,7 @@ apr_dlkm-y := $(APRV_GLINK)
 obj-$(CONFIG_WCD_DSP_GLINK) += wglink_dlkm.o
 wglink_dlkm-y := $(WDSP_GLINK)
 
-obj-$(CONFIG_MSM_QDSP6_GPR_RPMSG) += gpr_dlkm.o
+obj-$(CONFIG_MSM_QDSP6_GPR) += gpr_dlkm.o
 gpr_dlkm-y := $(GPRV_GLINK)
 
 obj-$(CONFIG_AUDIO_PKT) += audio_pkt_dlkm.o
