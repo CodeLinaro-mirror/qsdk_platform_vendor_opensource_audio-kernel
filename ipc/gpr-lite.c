@@ -537,7 +537,7 @@ static int gpr_probe(struct platform_device *pdev)
 		glink_register_link_state_cb(&lpass_link_info, gpr);
 	if (!link_state.handle) {
 		pr_err("%s: Unable to register lpass link state\n", __func__);
-		return -EFAILED;
+		return -EINVAL;
 	}
 
 	ret = of_property_read_u32(dev->of_node, "reg", &gpr->dest_domain_id);
