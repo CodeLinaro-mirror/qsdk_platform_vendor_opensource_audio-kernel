@@ -335,130 +335,457 @@ struct aanc_data {
 	int level;
 };
 
-int afe_open(u16 port_id, union afe_port_config *afe_config, int rate);
-int afe_close(int port_id);
-int afe_loopback(u16 enable, u16 rx_port, u16 tx_port);
-int afe_sidetone_enable(u16 tx_port_id, u16 rx_port_id, bool enable);
-int afe_set_display_stream(u16 rx_port_id, u32 stream_idx, u32 ctl_idx);
-int afe_loopback_gain(u16 port_id, u16 volume);
-int afe_validate_port(u16 port_id);
-int afe_get_port_index(u16 port_id);
-int afe_get_topology(int port_id);
-int afe_start_pseudo_port(u16 port_id);
-int afe_stop_pseudo_port(u16 port_id);
-uint32_t afe_req_mmap_handle(struct afe_audio_client *ac);
-int afe_memory_map(phys_addr_t dma_addr_p, u32 dma_buf_sz,
-		struct afe_audio_client *ac);
-int afe_cmd_memory_map(phys_addr_t dma_addr_p, u32 dma_buf_sz);
-int afe_cmd_memory_map_nowait(int port_id, phys_addr_t dma_addr_p,
-			u32 dma_buf_sz);
-int afe_cmd_memory_unmap(u32 dma_addr_p);
-int afe_cmd_memory_unmap_nowait(u32 dma_addr_p);
-void afe_set_dtmf_gen_rx_portid(u16 rx_port_id, int set);
-int afe_dtmf_generate_rx(int64_t duration_in_ms,
+static inline int afe_open(u16 port_id, union afe_port_config *afe_config, int rate)
+{
+	return 0;
+}
+static inline int afe_close(int port_id)
+{
+	return 0;
+}
+static inline int afe_loopback(u16 enable, u16 rx_port, u16 tx_port)
+{
+	return 0;
+}
+static inline int afe_sidetone_enable(u16 tx_port_id, u16 rx_port_id, bool enable)
+{
+	return 0;
+}
+
+static inline int afe_set_display_stream(u16 rx_port_id, u32 stream_idx, u32 ctl_idx)
+{
+	return 0;
+}
+static inline int afe_loopback_gain(u16 port_id, u16 volume)
+{
+	return 0;
+}
+static inline int afe_validate_port(u16 port_id)
+{
+	return 0;
+}
+static inline int afe_get_port_index(u16 port_id)
+{
+	return 0;
+}
+static inline int afe_get_topology(int port_id)
+{
+	return 0;
+}
+static inline int afe_start_pseudo_port(u16 port_id)
+{
+	return 0;
+}
+static inline int afe_stop_pseudo_port(u16 port_id)
+{
+	return 0;
+}
+
+static inline uint32_t afe_req_mmap_handle(struct afe_audio_client *ac)
+{
+	return 0;
+}
+static inline int afe_memory_map(phys_addr_t dma_addr_p, u32 dma_buf_sz, struct afe_audio_client *ac)
+{
+	return 0;
+}
+static inline int afe_cmd_memory_map(phys_addr_t dma_addr_p, u32 dma_buf_sz)
+{
+	return 0;
+}
+static inline int afe_cmd_memory_map_nowait(int port_id, phys_addr_t dma_addr_p, u32 dma_buf_sz)
+{
+	return 0;
+}
+
+static inline int afe_cmd_memory_unmap(u32 dma_addr_p)
+{
+	return 0;
+}
+static inline int afe_cmd_memory_unmap_nowait(u32 dma_addr_p)
+{
+	return 0;
+}
+
+
+static inline void afe_set_dtmf_gen_rx_portid(u16 rx_port_id, int set)
+{
+	return;
+}
+
+
+static inline int afe_dtmf_generate_rx(int64_t duration_in_ms,
 			 uint16_t high_freq,
-			 uint16_t low_freq, uint16_t gain);
-int afe_register_get_events(u16 port_id,
+			 uint16_t low_freq, uint16_t gain)
+
+{
+	return 0;
+}
+
+
+
+
+static inline int afe_register_get_events(u16 port_id,
 		void (*cb)(uint32_t opcode,
 		uint32_t token, uint32_t *payload, void *priv),
-		void *private_data);
-int afe_unregister_get_events(u16 port_id);
-int afe_rt_proxy_port_write(phys_addr_t buf_addr_p,
-			u32 mem_map_handle, int bytes);
-int afe_rt_proxy_port_read(phys_addr_t buf_addr_p,
-			u32 mem_map_handle, int bytes);
-void afe_set_cal_mode(u16 port_id, enum afe_cal_mode afe_cal_mode);
-void afe_set_vad_cfg(u32 vad_enable, u32 preroll_config,
-		     u32 port_id);
-void afe_set_island_mode_cfg(u16 port_id, u32 enable_flag);
-void afe_get_island_mode_cfg(u16 port_id, u32 *enable_flag);
-int afe_port_start(u16 port_id, union afe_port_config *afe_config,
-	u32 rate);
-int afe_set_tws_channel_mode(u16 port_id, u32 channel_mode);
-int afe_port_start_v2(u16 port_id, union afe_port_config *afe_config,
+		void *private_data)
+
+{
+	return 0;
+}
+
+static inline int afe_unregister_get_events(u16 port_id)
+{
+	return 0;
+}
+
+static inline int afe_rt_proxy_port_write(phys_addr_t buf_addr_p,
+			u32 mem_map_handle, int bytes)
+
+{
+	return 0;
+}
+
+static inline int afe_rt_proxy_port_read(phys_addr_t buf_addr_p,
+			u32 mem_map_handle, int bytes)
+
+
+{
+	return 0;
+}
+static inline void afe_set_cal_mode(u16 port_id, enum afe_cal_mode afe_cal_mode)
+{
+	return ;
+}
+
+
+static inline void afe_set_vad_cfg(u32 vad_enable, u32 preroll_config, u32 port_id)
+{
+	return;
+}
+static inline void afe_set_island_mode_cfg(u16 port_id, u32 enable_flag)
+{
+	return;
+}
+static inline void afe_get_island_mode_cfg(u16 port_id, u32 *enable_flag)
+{
+	return;
+}
+static inline int afe_port_start(u16 port_id, union afe_port_config *afe_config, u32 rate)
+{
+	return 0;
+}
+
+static inline int afe_set_tws_channel_mode(u16 port_id, u32 channel_mode)
+{
+	return 0;
+}
+
+static inline int afe_port_start_v2(u16 port_id, union afe_port_config *afe_config,
 		      u32 rate, u16 afe_in_channels, u16 afe_in_bit_width,
 		      struct afe_enc_config *enc_config,
-		      struct afe_dec_config *dec_config);
-int afe_spk_prot_feed_back_cfg(int src_port, int dst_port,
-	int l_ch, int r_ch, u32 enable);
-int afe_spk_prot_get_calib_data(struct afe_spkr_prot_get_vi_calib *calib);
-int afe_port_stop_nowait(int port_id);
-int afe_apply_gain(u16 port_id, u16 gain);
-int afe_q6_interface_prepare(void);
-int afe_get_port_type(u16 port_id);
-int q6afe_audio_client_buf_alloc_contiguous(unsigned int dir,
+		      struct afe_dec_config *dec_config)
+{
+	return 0;
+}
+static inline int afe_spk_prot_feed_back_cfg(int src_port, int dst_port,
+	int l_ch, int r_ch, u32 enable)
+
+{
+	return 0;
+}
+static inline int afe_spk_prot_get_calib_data(struct afe_spkr_prot_get_vi_calib *calib)
+{
+	return 0;
+}
+static inline int afe_port_stop_nowait(int port_id)
+{
+	return 0;
+}
+
+static inline int afe_apply_gain(u16 port_id, u16 gain)
+{
+	return 0;
+}
+
+static inline int afe_q6_interface_prepare(void)
+{
+	return 0;
+}
+
+static inline int afe_get_port_type(u16 port_id)
+{
+	return 0;
+}
+
+static inline int q6afe_audio_client_buf_alloc_contiguous(unsigned int dir,
 			struct afe_audio_client *ac,
 			unsigned int bufsz,
-			unsigned int bufcnt);
-struct afe_audio_client *q6afe_audio_client_alloc(void *priv);
-int q6afe_audio_client_buf_free_contiguous(unsigned int dir,
-			struct afe_audio_client *ac);
-void q6afe_audio_client_free(struct afe_audio_client *ac);
+			unsigned int bufcnt)
+
+{
+	return 0;
+}
+//struct afe_audio_client *q6afe_audio_client_alloc(void *priv);
+
+
+
+
+
+static inline int q6afe_audio_client_buf_free_contiguous(unsigned int dir,
+			struct afe_audio_client *ac)
+
+{
+	return 0;
+}
+
+static inline void q6afe_audio_client_free(struct afe_audio_client *ac)
+{
+	return;
+}
+
 /* if port_id is virtual, convert to physical..
  * if port_id is already physical, return physical
  */
-int afe_convert_virtual_to_portid(u16 port_id);
+static inline int afe_convert_virtual_to_portid(u16 port_id)
+{
+	return 0;
+}
 
-int afe_pseudo_port_start_nowait(u16 port_id);
-int afe_pseudo_port_stop_nowait(u16 port_id);
-int afe_set_lpass_clock(u16 port_id, struct afe_clk_cfg *cfg);
-int afe_set_lpass_clock_v2(u16 port_id, struct afe_clk_set *cfg);
-int afe_set_lpass_clk_cfg(int index, struct afe_clk_set *cfg);
-int afe_set_digital_codec_core_clock(u16 port_id,
-			struct afe_digital_clk_cfg *cfg);
-int afe_set_lpass_internal_digital_codec_clock(u16 port_id,
-				struct afe_digital_clk_cfg *cfg);
-int afe_enable_lpass_core_shared_clock(u16 port_id, u32 enable);
+static inline int afe_pseudo_port_start_nowait(u16 port_id)
+{
+	return 0;
+}
 
-int q6afe_check_osr_clk_freq(u32 freq);
 
-int afe_send_spdif_clk_cfg(struct afe_param_id_spdif_clk_cfg *cfg,
-		u16 port_id);
-int afe_send_spdif_ch_status_cfg(struct afe_param_id_spdif_ch_status_cfg
-		*ch_status_cfg,	u16 port_id);
+static inline int afe_pseudo_port_stop_nowait(u16 port_id)
+{
+	return 0;
+}
 
-int afe_spdif_port_start(u16 port_id, struct afe_spdif_port_config *spdif_port,
-		u32 rate);
 
-int afe_spdif_reg_event_cfg(u16 port_id, u16 reg_flag,
+static inline int afe_set_lpass_clock(u16 port_id, struct afe_clk_cfg *cfg)
+{
+	return 0;
+}
+
+static inline int afe_set_lpass_clock_v2(u16 port_id, struct afe_clk_set *cfg)
+{
+	return 0;
+}
+
+
+static inline int afe_set_lpass_clk_cfg(int index, struct afe_clk_set *cfg)
+{
+	return 0;
+}
+
+
+static inline int afe_set_digital_codec_core_clock(u16 port_id,
+			struct afe_digital_clk_cfg *cfg)
+
+{
+	return 0;
+}
+
+static inline int afe_set_lpass_internal_digital_codec_clock(u16 port_id,
+				struct afe_digital_clk_cfg *cfg)
+
+{
+	return 0;
+}
+
+static inline int afe_enable_lpass_core_shared_clock(u16 port_id, u32 enable)
+
+{
+	return 0;
+}
+
+
+static inline int q6afe_check_osr_clk_freq(u32 freq)
+
+{
+	return 0;
+}
+
+
+static inline int afe_send_spdif_clk_cfg(struct afe_param_id_spdif_clk_cfg *cfg,
+		u16 port_id)
+
+{
+	return 0;
+}
+
+static inline int afe_send_spdif_ch_status_cfg(struct afe_param_id_spdif_ch_status_cfg
+		*ch_status_cfg,	u16 port_id)
+
+{
+	return 0;
+}
+
+
+static inline int afe_spdif_port_start(u16 port_id, struct afe_spdif_port_config *spdif_port,
+		u32 rate)
+
+{
+	return 0;
+}
+
+
+static inline int afe_spdif_reg_event_cfg(u16 port_id, u16 reg_flag,
 		void (*cb)(uint32_t opcode,
 		uint32_t token, uint32_t *payload, void *priv),
-		void *private_data);
+		void *private_data)
 
-int afe_turn_onoff_hw_mad(u16 mad_type, u16 mad_enable);
-int afe_port_set_mad_type(u16 port_id, enum afe_mad_type mad_type);
-enum afe_mad_type afe_port_get_mad_type(u16 port_id);
-int afe_set_config(enum afe_config_type config_type, void *config_data,
-		   int arg);
-void afe_clear_config(enum afe_config_type config);
-bool afe_has_config(enum afe_config_type config);
+{
+	return 0;
+}
 
-void afe_set_aanc_info(struct aanc_data *aanc_info);
-int afe_set_aanc_noise_level(int val);
-int afe_port_group_set_param(u16 group_id,
-	union afe_port_group_config *afe_group_config);
-int afe_port_group_enable(u16 group_id,
-	union afe_port_group_config *afe_group_config, u16 enable);
-int afe_unmap_rtac_block(uint32_t *mem_map_handle);
-int afe_map_rtac_block(struct rtac_cal_block_data *cal_block);
-int afe_send_slot_mapping_cfg(
+static inline int afe_turn_onoff_hw_mad(u16 mad_type, u16 mad_enable)
+{
+	return 0;
+}
+
+
+static inline int afe_port_set_mad_type(u16 port_id, enum afe_mad_type mad_type)
+{
+	return 0;
+}
+
+//enum afe_mad_type afe_port_get_mad_type(u16 port_id);
+static inline int afe_set_config(enum afe_config_type config_type, void *config_data, int arg)
+{
+	return 0;
+}
+
+
+static inline void afe_clear_config(enum afe_config_type config)
+{
+	return;
+}
+
+
+static inline bool afe_has_config(enum afe_config_type config)
+{
+	return 0;
+}
+
+
+
+static inline void afe_set_aanc_info(struct aanc_data *aanc_info)
+{
+	return;
+}
+
+
+
+static inline int afe_set_aanc_noise_level(int val)
+{
+	return 0;
+}
+
+
+
+static inline int afe_port_group_set_param(u16 group_id,
+	union afe_port_group_config *afe_group_config)
+
+{
+	return 0;
+}
+
+
+
+static inline int afe_port_group_enable(u16 group_id,
+	union afe_port_group_config *afe_group_config, u16 enable)
+
+{
+	return 0;
+}
+
+
+static inline int afe_unmap_rtac_block(uint32_t *mem_map_handle)
+{
+	return 0;
+}
+
+
+
+static inline int afe_map_rtac_block(struct rtac_cal_block_data *cal_block)
+{
+	return 0;
+}
+
+
+
+static inline int afe_send_slot_mapping_cfg(
 	struct afe_param_id_slot_mapping_cfg *slot_mapping_cfg,
-	u16 port_id);
-int afe_send_custom_tdm_header_cfg(
+	u16 port_id)
+
+{
+	return 0;
+}
+
+static inline int afe_send_custom_tdm_header_cfg(
 	struct afe_param_id_custom_tdm_header_cfg *custom_tdm_header_cfg,
-	u16 port_id);
-int afe_tdm_port_start(u16 port_id, struct afe_tdm_port_config *tdm_port,
-		       u32 rate, u16 num_groups);
-void afe_set_routing_callback(routing_cb cb);
-int afe_get_av_dev_drift(struct afe_param_id_dev_timing_stats *timing_stats,
-		u16 port);
-int afe_cal_init_hwdep(void *card);
-int afe_send_port_island_mode(u16 port_id);
-int afe_send_cmd_wakeup_register(void *handle, bool enable);
-void afe_register_wakeup_irq_callback(
-	void (*afe_cb_wakeup_irq)(void *handle));
-int afe_get_doa_tracking_mon(u16 port_id,
-	struct doa_tracking_mon_param *doa_tracking_data);
+	u16 port_id)
+
+{
+	return 0;
+}
+
+
+
+static inline int afe_tdm_port_start(u16 port_id, struct afe_tdm_port_config *tdm_port,
+		       u32 rate, u16 num_groups)
+
+{
+	return 0;
+}
+
+
+
+static inline int afe_set_routing_callback(routing_cb cb)
+{
+	return 0;
+}
+
+
+static inline int afe_get_av_dev_drift(struct afe_param_id_dev_timing_stats *timing_stats, u16 port)
+{
+	return 0;
+}
+
+
+
+static inline int afe_cal_init_hwdep(void *card)
+{
+	return 0;
+}
+
+
+
+static inline int afe_send_port_island_mode(u16 port_id)
+{
+	return 0;
+}
+
+
+static inline int afe_send_cmd_wakeup_register(void *handle, bool enable)
+{
+	return 0;
+}
+
+
+static inline void afe_register_wakeup_irq_callback(void (*afe_cb_wakeup_irq)(void *handle))
+{
+	return;
+}
+
+
+static inline int afe_get_doa_tracking_mon(u16 port_id, struct doa_tracking_mon_param *doa_tracking_data)
+{
+	return 0;
+}
 
 #define AFE_LPASS_CORE_HW_BLOCK_ID_NONE                        0
 #define AFE_LPASS_CORE_HW_BLOCK_ID_AVTIMER                     2
@@ -494,7 +821,16 @@ struct afe_cmd_remote_lpass_core_hw_devote_request {
 	/**< Handle of the client.*/
 } __packed;
 
-int afe_vote_lpass_core_hw(uint32_t hw_block_id, char *client_name,
-			uint32_t *client_handle);
-int afe_unvote_lpass_core_hw(uint32_t hw_block_id, uint32_t client_handle);
+static inline int afe_vote_lpass_core_hw(uint32_t hw_block_id, char *client_name, uint32_t *client_handle)
+{
+	return 0;
+}
+
+
+static inline int afe_unvote_lpass_core_hw(uint32_t hw_block_id, uint32_t client_handle)
+{
+	return 0;
+}
+
+
 #endif /* __Q6AFE_V2_H__ */
