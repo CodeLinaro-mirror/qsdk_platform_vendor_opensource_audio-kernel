@@ -95,7 +95,7 @@ COMMON_INC :=	-I$(AUDIO_ROOT)/$(COMMON_DIR)
 ############ QDSP6V2 ############
 
 ifdef CONFIG_SND_SOC_MSM_QDSP6V2_INTF
-	Q6_OBJS += msm-audio-event-notify.o
+	Q6_OBJS += msm_audio_ion.o
 endif
 
 ifdef CONFIG_DTS_SRS_TM
