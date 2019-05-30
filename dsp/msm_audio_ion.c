@@ -25,9 +25,6 @@
 #include <linux/platform_device.h>
 #include <linux/of_device.h>
 #include <linux/export.h>
-#ifndef CONFIG_GECKO_CORE
-#include <ipc/apr.h>
-#endif
 #include <dsp/msm_audio_ion.h>
 
 #define MSM_AUDIO_ION_PROBED (1 << 0)
@@ -52,8 +49,9 @@ struct msm_audio_ion_private {
 };
 
 struct msm_audio_alloc_data {
+	struct ion_client *client;
+	struct ion_handle *handle;
 	size_t len;
-	void *vaddr;
 	struct dma_buf *dma_buf;
 	struct dma_buf_attachment *attach;
 	struct sg_table *table;
@@ -77,8 +75,9 @@ static void msm_audio_ion_add_allocation(
 	mutex_unlock(&(msm_audio_ion_data->list_mutex));
 }
 
-static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
-				 dma_addr_t *addr, size_t *len)
+static int msm_audio_dma_buf_map(struct ion_client *client,
+		struct ion_handle *handle,
+		ion_phys_addr_t *addr, size_t *len)
 {
 
 	struct msm_audio_alloc_data *alloc_data;
@@ -92,9 +91,22 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 	if (!alloc_data)
 		return -ENOMEM;
 
-	alloc_data->dma_buf = dma_buf;
-	alloc_data->len = dma_buf->size;
-	*len = dma_buf->size;
+	/* Get the ION handle size */
+	ion_handle_get_size(client, handle, len);
+
+	alloc_data->client = client;
+	alloc_data->handle = handle;
+	alloc_data->len = *len;
+
+	/* Get the dma_buf handle from ion_handle */
+	alloc_data->dma_buf = ion_share_dma_buf(client, handle);
+	if (IS_ERR(alloc_data->dma_buf)) {
+		rc = PTR_ERR(alloc_data->dma_buf);
+		dev_err(cb_dev,
+			"%s: Fail to get dma_buf handle, rc = %d\n",
+			__func__, rc);
+		goto err_dma_buf;
+	}
 
 	/* Attach the dma_buf to context bank device */
 	alloc_data->attach = dma_buf_attach(alloc_data->dma_buf,
@@ -104,7 +116,7 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 		dev_err(cb_dev,
 			"%s: Fail to attach dma_buf to CB, rc = %d\n",
 			__func__, rc);
-		goto free_alloc_data;
+		goto err_attach;
 	}
 
 	/*
@@ -120,8 +132,20 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 		dev_err(cb_dev,
 			"%s: Fail to map attachment, rc = %d\n",
 			__func__, rc);
-		goto detach_dma_buf;
+		goto err_map_attach;
 	}
+
+	rc = dma_map_sg(cb_dev, alloc_data->table->sgl,
+			alloc_data->table->nents,
+			DMA_BIDIRECTIONAL);
+	if (rc != alloc_data->table->nents) {
+		dev_err(cb_dev,
+			"%s: Fail to map SG, rc = %d, nents = %d\n",
+			__func__, rc, alloc_data->table->nents);
+		goto err_map_sg;
+	}
+	/* Make sure not to return rc from dma_map_sg, as it can be nonzero */
+	rc = 0;
 
 	/* physical address from mapping */
 	*addr = MSM_AUDIO_ION_PHYS_ADDR(alloc_data);
@@ -130,137 +154,85 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 				     alloc_data);
 	return rc;
 
-detach_dma_buf:
+err_map_sg:
+	dma_buf_unmap_attachment(alloc_data->attach,
+				 alloc_data->table,
+				 DMA_BIDIRECTIONAL);
+err_map_attach:
 	dma_buf_detach(alloc_data->dma_buf,
 		       alloc_data->attach);
-free_alloc_data:
+err_attach:
+	dma_buf_put(alloc_data->dma_buf);
+
+err_dma_buf:
 	kfree(alloc_data);
 
 	return rc;
 }
 
-static int msm_audio_ion_get_phys(struct dma_buf *dma_buf,
-				  dma_addr_t *addr, size_t *len)
+static int msm_audio_ion_get_phys(struct ion_client *client,
+		struct ion_handle *handle,
+		ion_phys_addr_t *addr, size_t *len)
 {
 	int rc = 0;
 
-	rc = msm_audio_dma_buf_map(dma_buf, addr, len);
-	if (rc) {
-		pr_err("%s: failed to map DMA buf, err = %d\n",
-			__func__, rc);
-		goto err;
-	}
+	pr_debug("%s: smmu_enabled = %d\n", __func__,
+		msm_audio_ion_data.smmu_enabled);
+
 	if (msm_audio_ion_data.smmu_enabled) {
+		rc = msm_audio_dma_buf_map(client, handle, addr, len);
+		if (rc) {
+			pr_err("%s: failed to map DMA buf, err = %d\n",
+				__func__, rc);
+			goto err;
+		}
 		/* Append the SMMU SID information to the IOVA address */
 		*addr |= msm_audio_ion_data.smmu_sid_bits;
+	} else {
+		rc = ion_phys(client, handle, addr, len);
 	}
 
-	pr_debug("phys=%pK, len=%zd, rc=%d\n", &(*addr), *len, rc);
+	pr_debug("phys=0x%llx, len=%zd, rc=%d\n", (*addr), *len, rc);
 err:
 	return rc;
 }
 
-int msm_audio_ion_get_smmu_info(struct device **cb_dev,
-		u64 *smmu_sid)
+static struct ion_client *msm_audio_ion_client_create(const char *name)
 {
-	if (!cb_dev || !smmu_sid) {
-		pr_err("%s: Invalid params\n",
-			__func__);
-		return -EINVAL;
-	}
+	struct ion_client *pclient = NULL;
 
-	if (!msm_audio_ion_data.cb_dev ||
-		!msm_audio_ion_data.smmu_sid_bits) {
-		pr_err("%s: Params not initialized\n",
-			__func__);
-		return -EINVAL;
-	}
-
-	*cb_dev = msm_audio_ion_data.cb_dev;
-	*smmu_sid = msm_audio_ion_data.smmu_sid_bits;
-
-	return 0;
+	pclient = msm_ion_client_create(name);
+	return pclient;
 }
 
-static void *msm_audio_ion_map_kernel(struct dma_buf *dma_buf,
-					dma_addr_t *paddr, size_t *plen)
+static void msm_audio_ion_client_destroy(struct ion_client *client)
 {
-	int rc = 0;
-	void *addr = NULL;
-	struct msm_audio_alloc_data *alloc_data = NULL;
+	pr_debug("%s: client = %pK smmu_enabled = %d\n", __func__,
+		client, msm_audio_ion_data.smmu_enabled);
 
-	rc = dma_buf_begin_cpu_access(dma_buf, *paddr, *plen,
-					DMA_BIDIRECTIONAL);
-	if (rc) {
-		pr_err("%s: kmap dma_buf_begin_cpu_access fail\n", __func__);
-		goto exit;
-	}
-
-	addr = dma_buf_vmap(dma_buf);
-	if (!addr) {
-		pr_err("%s: kernel mapping of dma_buf failed\n",
-		       __func__);
-		goto exit;
-	}
-
-	/*
-	 * TBD: remove the below section once new API
-	 * for mapping kernel virtual address is available.
-	 */
-	mutex_lock(&(msm_audio_ion_data.list_mutex));
-	list_for_each_entry(alloc_data, &(msm_audio_ion_data.alloc_list),
-			    list) {
-		if (alloc_data->dma_buf == dma_buf) {
-			alloc_data->vaddr = addr;
-			break;
-		}
-	}
-	mutex_unlock(&(msm_audio_ion_data.list_mutex));
-
-exit:
-	return addr;
-}
-
-static int msm_audio_ion_map_buf(struct dma_buf *dma_buf, dma_addr_t *paddr,
-				 size_t *plen, void **vaddr)
-{
-	int rc = 0;
-
-	rc = msm_audio_ion_get_phys(dma_buf, paddr, plen);
-	if (rc) {
-		pr_err("%s: ION Get Physical for AUDIO failed, rc = %d\n",
-				__func__, rc);
-		goto err;
-	}
-
-	*vaddr = msm_audio_ion_map_kernel(dma_buf, paddr, plen);
-	if (IS_ERR_OR_NULL(*vaddr)) {
-		pr_err("%s: ION memory mapping for AUDIO failed\n", __func__);
-		rc = -ENOMEM;
-		goto err;
-	}
-
-err:
-	return rc;
+	ion_client_destroy(client);
 }
 
 /**
  * msm_audio_ion_import-
  *        Import ION buffer with given file descriptor
  *
- * @dma_buf: dma_buf for the ION memory
+ * @name: name of the client
+ * @client: client handle
+ * @handle: ion handle
  * @fd: file descriptor for the ION memory
  * @ionflag: flags associated with ION buffer
  * @bufsz: buffer size
  * @paddr: Physical address to be assigned with allocated region
  * @plen: length of allocated region to be assigned
- * vaddr: virtual address to be assigned
+ * @vaddr: virtual address to be assigned
  *
  * Returns 0 on success or error on failure
  */
-int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
+int msm_audio_ion_import(const char *name, struct ion_client **client,
+			struct ion_handle **handle, int fd,
 			unsigned long *ionflag, size_t bufsz,
-			dma_addr_t *paddr, size_t *plen, void **vaddr)
+			ion_phys_addr_t *paddr, size_t *pa_len, void **vaddr)
 {
 	int rc = 0;
 
@@ -269,34 +241,65 @@ int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
 		return -EPROBE_DEFER;
 	}
 
-	if (!dma_buf || !paddr || !vaddr || !plen) {
+	if (!name || !client || !handle || !paddr || !vaddr || !pa_len) {
 		pr_err("%s: Invalid params\n", __func__);
 		return -EINVAL;
 	}
 
-	/* bufsz should be 0 and fd shouldn't be 0 as of now */
-	*dma_buf = dma_buf_get(fd);
-	pr_debug("%s: dma_buf =%pK, fd=%d\n", __func__, *dma_buf, fd);
-	if (IS_ERR_OR_NULL((void *)(*dma_buf))) {
-		pr_err("%s: dma_buf_get failed\n", __func__);
-		rc = -EINVAL;
-		goto err;
+	*client = msm_audio_ion_client_create(name);
+	if (IS_ERR_OR_NULL((void *)(*client))) {
+		pr_err("%s: ION create client for AUDIO failed\n", __func__);
+		return -EINVAL;
 	}
 
-	rc = msm_audio_ion_map_buf(*dma_buf, paddr, plen, vaddr);
-	if (rc) {
-		pr_err("%s: failed to map ION buf, rc = %d\n", __func__, rc);
-		goto err_ion_flag;
+	/* name should be audio_acdb_client or Audio_Dec_Client,
+	 *bufsz should be 0 and fd shouldn't be 0 as of now
+	 */
+	*handle = ion_import_dma_buf(*client, fd);
+	pr_debug("%s: DMA Buf name=%s, fd=%d handle=%pK\n", __func__,
+							name, fd, *handle);
+	if (IS_ERR_OR_NULL((void *) (*handle))) {
+		pr_err("%s: ion import dma buffer failed\n",
+				__func__);
+		rc = -EINVAL;
+		goto err_destroy_client;
 	}
+
+	if (ionflag != NULL) {
+		rc = ion_handle_get_flags(*client, *handle, ionflag);
+		if (rc) {
+			pr_err("%s: could not get flags for the handle\n",
+				__func__);
+			goto err_ion_handle;
+		}
+	}
+
+	rc = msm_audio_ion_get_phys(*client, *handle, paddr, pa_len);
+	if (rc) {
+		pr_err("%s: ION Get Physical for AUDIO failed, rc = %d\n",
+				__func__, rc);
+		goto err_ion_handle;
+	}
+
+	*vaddr = ion_map_kernel(*client, *handle);
+	if (IS_ERR_OR_NULL((void *)*vaddr)) {
+		pr_err("%s: ION memory mapping for AUDIO failed\n", __func__);
+		rc = -ENOMEM;
+		goto err_ion_handle;
+	}
+
 	pr_debug("%s: mapped address = %pK, size=%zd\n", __func__,
 		*vaddr, bufsz);
 
 	return 0;
 
-err_ion_flag:
-	dma_buf_put(*dma_buf);
-err:
-	*dma_buf = NULL;
+err_ion_handle:
+	ion_free(*client, *handle);
+err_destroy_client:
+	msm_audio_ion_client_destroy(*client);
+	*client = NULL;
+	*handle = NULL;
+
 	return rc;
 }
 EXPORT_SYMBOL(msm_audio_ion_import);

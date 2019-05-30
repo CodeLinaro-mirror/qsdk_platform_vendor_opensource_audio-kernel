@@ -241,7 +241,8 @@ ssize_t audio_pkt_read(struct file *file, char __user *buf,
  */
 int audpkt_chk_and_update_physical_addr(struct audio_gpr_pkt *gpr_pkt)
 {
-        struct dma_buf *dma_buf;
+	struct ion_client *client;
+	struct ion_handle *handle;
         dma_addr_t paddr;
         size_t pa_len = 0;
         void *vaddr;
@@ -251,7 +252,8 @@ int audpkt_chk_and_update_physical_addr(struct audio_gpr_pkt *gpr_pkt)
 				APM_MEMORY_MAP_BIT_MASK_IS_OFFSET_MODE) {
 
 		//LSW contains the Ion FD
-		ret = msm_audio_ion_import(&dma_buf,
+		ret = msm_audio_ion_import("audio_pkt_client", &client,
+						&handle,
 					   (int) gpr_pkt->audpkt_mem_map.mmap_payload.shm_addr_lsw,
 					   NULL,
 					   0,
