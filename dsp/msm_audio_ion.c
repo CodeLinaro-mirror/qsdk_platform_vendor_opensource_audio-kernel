@@ -192,7 +192,6 @@ static int msm_audio_ion_get_phys(struct ion_client *client,
 		rc = ion_phys(client, handle, addr, len);
 	}
 
-	pr_debug("phys=0x%llx, len=%zd, rc=%d\n", (*addr), *len, rc);
 err:
 	return rc;
 }
