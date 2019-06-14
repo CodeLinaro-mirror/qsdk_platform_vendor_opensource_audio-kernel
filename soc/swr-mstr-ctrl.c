@@ -1041,7 +1041,8 @@ static int swrm_slvdev_datapath_control(struct swr_master *master, bool enable)
 			n_col = SWR_MAX_COL;
 	}
 	/* Use default 50 * x, frame shape. Change based on mclk */
-	if (swrm->mclk_freq == MCLK_FREQ_NATIVE) {
+	if ((swrm->mclk_freq == MCLK_FREQ_NATIVE) ||
+			(swrm->mclk_freq == MCLK_FREQ_12P288 )) {
 		dev_dbg(swrm->dev, "setting 64 x %d frameshape\n",
 			n_col ? 16 : 2);
 		n_row = SWR_ROW_64;
@@ -1871,7 +1872,14 @@ static int swrm_probe(struct platform_device *pdev)
 	swrm->slave_status = 0;
 	swrm->num_rx_chs = 0;
 	swrm->clk_ref_count = 0;
-	swrm->mclk_freq = MCLK_FREQ;
+	ret = of_property_read_u32(pdev->dev.of_node, "qcom,swr-mclk-freq",
+				&swrm->mclk_freq);
+	if (ret) {
+		dev_info(swrm->dev,
+			"%s: Failed to get mclk freq, using default\n",
+			__func__);
+		swrm->mclk_freq = MCLK_FREQ;
+	}
 	swrm->dev_up = true;
 	swrm->state = SWR_MSTR_UP;
 	swrm->ipc_wakeup = false;

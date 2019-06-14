@@ -41,6 +41,7 @@
 #define WSA_MACRO_ECHO_FORMATS (SNDRV_PCM_FMTBIT_S16_LE |\
 		SNDRV_PCM_FMTBIT_S24_LE |\
 		SNDRV_PCM_FMTBIT_S24_3LE)
+#define WSA_MACRO_MCLK_FREQ 9600000
 
 #define NUM_INTERPOLATORS 2
 
@@ -199,6 +200,7 @@ struct wsa_macro_priv {
 	u16 prim_int_users[WSA_MACRO_RX1 + 1];
 	u16 wsa_mclk_users;
 	u16 swr_clk_users;
+	u32 mclk_freq;
 	bool dapm_mclk_enable;
 	bool reset_swr;
 	unsigned int vi_feed_value;
@@ -798,9 +800,12 @@ static int wsa_macro_mclk_enable(struct wsa_macro_priv *wsa_priv,
 			regcache_sync_region(regmap,
 					WSA_START_OFFSET,
 					WSA_MAX_OFFSET);
-			/* 9.6MHz MCLK, set value 0x00 if other frequency */
-			regmap_update_bits(regmap,
-				BOLERO_CDC_WSA_TOP_FREQ_MCLK, 0x01, 0x01);
+			if (wsa_priv->mclk_freq == WSA_MACRO_MCLK_FREQ) {
+			/* 9.6MHz MCLK, default value is 0x00 if other frequency */
+				regmap_update_bits(regmap,
+					BOLERO_CDC_WSA_TOP_FREQ_MCLK, 0x01,
+					0x01);
+			}
 			regmap_update_bits(regmap,
 				BOLERO_CDC_WSA_CLK_RST_CTRL_MCLK_CONTROL,
 				0x01, 0x01);
@@ -2732,6 +2737,7 @@ static int wsa_macro_probe(struct platform_device *pdev)
 	int ret = 0;
 	struct clk *wsa_core_clk, *wsa_npl_clk;
 	u8 bcl_pmic_params[3];
+	const char *wsa_mclk_freq = "qcom,wsa-mclk-freq";
 
 	wsa_priv = devm_kzalloc(&pdev->dev, sizeof(struct wsa_macro_priv),
 				GFP_KERNEL);
@@ -2770,6 +2776,14 @@ static int wsa_macro_probe(struct platform_device *pdev)
 	wsa_priv->swr_plat_data.clk = wsa_swrm_clock;
 	wsa_priv->swr_plat_data.handle_irq = NULL;
 
+	ret = of_property_read_u32(pdev->dev.of_node, wsa_mclk_freq,
+				   &wsa_priv->mclk_freq);
+	if (ret) {
+		dev_info(&pdev->dev,
+			"%s: could not find mclk-freq entry, using default\n",
+			__func__);
+		wsa_priv->mclk_freq = WSA_MACRO_MCLK_FREQ;
+	}
 	/* Register MCLK for wsa macro */
 	wsa_core_clk = devm_clk_get(&pdev->dev, "wsa_core_clk");
 	if (IS_ERR(wsa_core_clk)) {

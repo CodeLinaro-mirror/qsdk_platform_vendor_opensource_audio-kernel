@@ -152,6 +152,7 @@ struct tx_macro_priv {
 	s32 dmic_4_5_clk_cnt;
 	s32 dmic_6_7_clk_cnt;
 	u16 dmic_clk_div;
+	u32 mclk_freq;
 	unsigned long active_ch_mask[TX_MACRO_MAX_DAIS];
 	unsigned long active_ch_cnt[TX_MACRO_MAX_DAIS];
 	char __iomem *tx_io_base;
@@ -217,9 +218,12 @@ static int tx_macro_mclk_enable(struct tx_macro_priv *tx_priv,
 			regcache_sync_region(regmap,
 					TX_START_OFFSET,
 					TX_MAX_OFFSET);
-			/* 9.6MHz MCLK, set value 0x00 if other frequency */
-			regmap_update_bits(regmap,
-				BOLERO_CDC_TX_TOP_CSR_FREQ_MCLK, 0x01, 0x01);
+			/* 9.6MHz MCLK, default value is 0x00 if other frequency */
+			if (tx_priv->mclk_freq == TX_MACRO_MCLK_FREQ) {
+				regmap_update_bits(regmap,
+					BOLERO_CDC_TX_TOP_CSR_FREQ_MCLK, 0x01,
+					0x01);
+			}
 			regmap_update_bits(regmap,
 				BOLERO_CDC_TX_CLK_RST_CTRL_MCLK_CONTROL,
 				0x01, 0x01);
@@ -1463,7 +1467,7 @@ static int tx_macro_validate_dmic_sample_rate(u32 dmic_sample_rate,
 				      struct tx_macro_priv *tx_priv)
 {
 	u32 div_factor = TX_MACRO_CLK_DIV_2;
-	u32 mclk_rate = TX_MACRO_MCLK_FREQ;
+	u32 mclk_rate = tx_priv->mclk_freq;
 
 	if (dmic_sample_rate == TX_MACRO_DMIC_SAMPLE_RATE_UNDEFINED ||
 	    mclk_rate % dmic_sample_rate != 0)
@@ -1731,6 +1735,7 @@ static int tx_macro_probe(struct platform_device *pdev)
 	struct clk *tx_core_clk = NULL, *tx_npl_clk = NULL;
 	int ret = 0;
 	const char *dmic_sample_rate = "qcom,tx-dmic-sample-rate";
+	const char *tx_mclk_freq = "qcom,tx-mclk-freq";
 
 	tx_priv = devm_kzalloc(&pdev->dev, sizeof(struct tx_macro_priv),
 			    GFP_KERNEL);
@@ -1760,6 +1765,14 @@ static int tx_macro_probe(struct platform_device *pdev)
 		return -ENOMEM;
 	}
 	tx_priv->tx_io_base = tx_io_base;
+	ret = of_property_read_u32(pdev->dev.of_node, tx_mclk_freq,
+				   &tx_priv->mclk_freq);
+	if (ret) {
+		dev_info(&pdev->dev,
+			"%s: could not find mclk-freq entry, using default\n",
+			__func__);
+		tx_priv->mclk_freq = TX_MACRO_MCLK_FREQ;
+	}
 	ret = of_property_read_u32(pdev->dev.of_node, dmic_sample_rate,
 				   &sample_rate);
 	if (ret) {
