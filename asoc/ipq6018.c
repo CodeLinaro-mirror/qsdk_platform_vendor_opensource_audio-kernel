@@ -311,7 +311,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	/* FrontEnd DAI Links */
 	{
 		.name = MSM_DAILINK_NAME(Media1),
-		.stream_name = "speaker1",
+		.stream_name = "CODEC_DMA-LPAIF_WSA-RX-0",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_playback = 1,
@@ -326,7 +326,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	},
 	{
 		.name = MSM_DAILINK_NAME(Media2),
-		.stream_name = "speaker2",
+		.stream_name = "CODEC_DMA-LPAIF_WSA-RX-1",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_playback = 1,
@@ -340,7 +340,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	},
 	{
 		.name = MSM_DAILINK_NAME(Media3),
-		.stream_name = "wsa_capture",
+		.stream_name = "CODEC_DMA-LPAIF_WSA-TX-1",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_capture = 1,
@@ -354,7 +354,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	},
 	{
 		.name = MSM_DAILINK_NAME(Media4),
-		.stream_name = "dmic1",
+		.stream_name = "CODEC_DMA-LPAIF_RXTX-TX-0",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_capture = 1,
@@ -367,7 +367,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	},
 	{
 		.name = MSM_DAILINK_NAME(Media5),
-		.stream_name = "dmic2",
+		.stream_name = "CODEC_DMA-LPAIF_RXTX-TX-1",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_capture = 1,
