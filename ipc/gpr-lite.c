@@ -425,7 +425,7 @@ static void gpr_add_device_callback(struct work_struct *work)
 	//GLINK open
 	memset(&open_cfg, 0, sizeof(struct glink_open_config));
 	open_cfg.options = GLINK_OPT_INITIAL_XPORT;
-	open_cfg.edge = "lpass";
+	open_cfg.edge = "adsp";
 	open_cfg.name = "to_apps";
 	open_cfg.notify_rx = gpr_tal_notify_rx;
 	open_cfg.notify_tx_done = gpr_tal_notify_tx_done;
@@ -494,7 +494,7 @@ static void gpr_tal_link_state_cb(struct glink_link_state_cb_info *cb_info,
 		return;
 	}
 
-	if (!strcmp(cb_info->edge, "lpass")) {
+	if (!strcmp(cb_info->edge, "adsp")) {
 		pr_info("%s: edge[%s] link state[%d]\n", __func__,
 			cb_info->edge, cb_info->link_state);
 	} else {
@@ -515,7 +515,7 @@ static void gpr_tal_link_state_cb(struct glink_link_state_cb_info *cb_info,
 
 static struct glink_link_info lpass_link_info = {
 	.transport = "smem",
-	.edge = "lpass",
+	.edge = "adsp",
 	.glink_link_state_notif_cb = gpr_tal_link_state_cb,
 };
 
