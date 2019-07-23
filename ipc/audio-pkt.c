@@ -243,10 +243,10 @@ int audpkt_chk_and_update_physical_addr(struct audio_gpr_pkt *gpr_pkt)
 {
 	struct ion_client *client;
 	struct ion_handle *handle;
-        dma_addr_t paddr;
-        size_t pa_len = 0;
-        void *vaddr;
-        int ret = 0;
+	uint64_t paddr;
+	size_t pa_len = 0;
+	void *vaddr;
+	int ret = 0;
 
 	if (gpr_pkt->audpkt_mem_map.mmap_header.property_flag &
 				APM_MEMORY_MAP_BIT_MASK_IS_OFFSET_MODE) {

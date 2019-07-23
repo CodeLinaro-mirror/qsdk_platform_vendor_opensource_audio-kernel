@@ -20,5 +20,5 @@
 int msm_audio_ion_import(const char *name, struct ion_client **client,
 			struct ion_handle **handle, int fd,
 			unsigned long *ionflag, size_t bufsz,
-			ion_phys_addr_t *paddr, size_t *pa_len, void **vaddr);
+			u64 *paddr, size_t *pa_len, void **vaddr);
 #endif /* _LINUX_MSM_AUDIO_ION_H */

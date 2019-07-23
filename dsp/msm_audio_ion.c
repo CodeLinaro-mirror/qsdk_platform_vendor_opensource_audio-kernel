@@ -77,7 +77,7 @@ static void msm_audio_ion_add_allocation(
 
 static int msm_audio_dma_buf_map(struct ion_client *client,
 		struct ion_handle *handle,
-		ion_phys_addr_t *addr, size_t *len)
+		u64 *addr, size_t *len)
 {
 
 	struct msm_audio_alloc_data *alloc_data;
@@ -172,7 +172,7 @@ err_dma_buf:
 
 static int msm_audio_ion_get_phys(struct ion_client *client,
 		struct ion_handle *handle,
-		ion_phys_addr_t *addr, size_t *len)
+		u64 *addr, size_t *len)
 {
 	int rc = 0;
 
@@ -189,7 +189,7 @@ static int msm_audio_ion_get_phys(struct ion_client *client,
 		/* Append the SMMU SID information to the IOVA address */
 		*addr |= msm_audio_ion_data.smmu_sid_bits;
 	} else {
-		rc = ion_phys(client, handle, addr, len);
+		rc = ion_phys(client, handle, (ion_phys_addr_t *)addr, len);
 	}
 
 err:
@@ -231,7 +231,7 @@ static void msm_audio_ion_client_destroy(struct ion_client *client)
 int msm_audio_ion_import(const char *name, struct ion_client **client,
 			struct ion_handle **handle, int fd,
 			unsigned long *ionflag, size_t bufsz,
-			ion_phys_addr_t *paddr, size_t *pa_len, void **vaddr)
+			u64 *paddr, size_t *pa_len, void **vaddr)
 {
 	int rc = 0;
 
