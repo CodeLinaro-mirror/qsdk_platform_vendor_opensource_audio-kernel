@@ -138,7 +138,7 @@ static int msm_audio_dma_buf_map(struct ion_client *client,
 	rc = dma_map_sg(cb_dev, alloc_data->table->sgl,
 			alloc_data->table->nents,
 			DMA_BIDIRECTIONAL);
-	if (rc != alloc_data->table->nents) {
+	if (rc == 0) {
 		dev_err(cb_dev,
 			"%s: Fail to map SG, rc = %d, nents = %d\n",
 			__func__, rc, alloc_data->table->nents);
