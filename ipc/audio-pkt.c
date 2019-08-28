@@ -241,28 +241,18 @@ ssize_t audio_pkt_read(struct file *file, char __user *buf,
  */
 int audpkt_chk_and_update_physical_addr(struct audio_gpr_pkt *gpr_pkt)
 {
-	struct ion_client *client;
-	struct ion_handle *handle;
 	uint64_t paddr;
-	size_t pa_len = 0;
-	void *vaddr;
 	int ret = 0;
-
 	if (gpr_pkt->audpkt_mem_map.mmap_header.property_flag &
 				APM_MEMORY_MAP_BIT_MASK_IS_OFFSET_MODE) {
-
 		//LSW contains the Ion FD
-		ret = msm_audio_ion_import("audio_pkt_client", &client,
-						&handle,
-					   (int) gpr_pkt->audpkt_mem_map.mmap_payload.shm_addr_lsw,
-					   NULL,
-					   0,
-					   &paddr,
-					   &pa_len,
-					   &vaddr);
+		ret = msm_audio_get_phy_addr(
+			(int)gpr_pkt->audpkt_mem_map.mmap_payload.shm_addr_lsw,
+				&paddr);
 		if (ret) {
-			AUDIO_PKT_ERR("%s: audio ION import failed, rc = %d\n",
-			       __func__, ret);
+			AUDIO_PKT_ERR(
+				"%s: audio phys addr map failed, rc = %d\n",
+				__func__, ret);
 			ret = -ENOMEM;
 			return ret;
 		}
