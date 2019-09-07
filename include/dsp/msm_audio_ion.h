@@ -17,8 +17,10 @@
 #include <sound/pcm.h>
 #include <linux/msm_ion.h>
 
-int msm_audio_ion_import(const char *name, struct ion_client **client,
+int msm_audio_ion_map(const char *name, struct ion_client **client,
 			struct ion_handle **handle, int fd,
 			unsigned long *ionflag, size_t bufsz,
 			u64 *paddr, size_t *pa_len, void **vaddr);
+int msm_audio_get_phy_addr(int fd, uint64_t *paddr);
+void msm_audio_ion_crash_handler(void);
 #endif /* _LINUX_MSM_AUDIO_ION_H */
