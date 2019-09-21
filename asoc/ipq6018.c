@@ -696,7 +696,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	},
 	{
 		.name = MSM_DAILINK_NAME(Media4),
-		.stream_name = "CODEC_DMA-LPAIF_RXTX-TX-0",
+		.stream_name = "CODEC_DMA-LPAIF_RXTX-TX-3",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_capture = 1,
@@ -708,7 +708,7 @@ static struct snd_soc_dai_link msm_common_dai_links[] = {
 	},
 	{
 		.name = MSM_DAILINK_NAME(Media5),
-		.stream_name = "CODEC_DMA-LPAIF_RXTX-TX-1",
+		.stream_name = "CODEC_DMA-LPAIF_RXTX-TX-4",
 		.cpu_dai_name = "snd-soc-dummy-dai",
 		.async_ops = ASYNC_DPCM_SND_SOC_PREPARE,
 		.dpcm_capture = 1,
