@@ -246,6 +246,8 @@ static int  msm_audio_dma_buf_unmap(struct ion_handle *handle)
 	struct ion_handle *ion_handle = handle;
 	struct msm_audio_alloc_data *alloc_data = NULL;
 	struct list_head *ptr, *next = NULL;
+	struct device *cb_dev;
+	cb_dev = msm_audio_ion_data.cb_dev;
 
 	mutex_lock(&(msm_audio_ion_data.list_mutex));
 	list_for_each_safe(ptr, next, &(msm_audio_ion_data.alloc_list)) {
@@ -253,6 +255,9 @@ static int  msm_audio_dma_buf_unmap(struct ion_handle *handle)
 		if (alloc_data->handle == ion_handle) {
 			ion_unmap_kernel(alloc_data->client,
 				alloc_data->handle);
+			dma_unmap_sg(cb_dev,
+				alloc_data->table->sgl,
+				alloc_data->table->nents, DMA_BIDIRECTIONAL);
 			dma_buf_unmap_attachment(
 				alloc_data->attach,
 				alloc_data->table, DMA_BIDIRECTIONAL);
