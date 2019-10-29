@@ -115,6 +115,10 @@ static int msm_audio_dma_buf_map(struct ion_client *client,
 	alloc_data->handle = handle;
 	alloc_data->len = *len;
 
+	rc = dma_set_max_seg_size(cb_dev, *len);
+	if (rc)
+		pr_err("%s:dma set max seg size failed\n", __func__);
+
 	/* Get the dma_buf handle from ion_handle */
 	alloc_data->dma_buf = ion_share_dma_buf(client, handle);
 	if (IS_ERR(alloc_data->dma_buf)) {
@@ -666,7 +670,6 @@ static int msm_audio_ion_probe(struct platform_device *pdev)
 	struct device *dev = &pdev->dev;
 	struct of_phandle_args iommuspec;
 
-
 	if (dev->of_node == NULL) {
 		dev_err(dev,
 			"%s: device tree is not found\n",
@@ -736,6 +739,15 @@ exit:
 		msm_audio_ion_data.device_status |= MSM_AUDIO_ION_PROBED;
 
 	msm_audio_ion_data.cb_dev = dev;
+	if (!dev->dma_parms) {
+		dev->dma_parms = devm_kzalloc(dev,
+					      sizeof(struct
+					      device_dma_parameters),
+					      GFP_KERNEL);
+		if (dev->dma_parms == NULL)
+			pr_err("%s:failed to allocate memory for dma parms\n",
+				__func__);
+	}
 	rc = msm_audio_ion_reg_chrdev(&msm_audio_ion_data);
 	if (rc)
 		pr_err("%s register char driver failed %d\n", __func__, rc);
